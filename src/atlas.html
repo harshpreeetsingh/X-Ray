@@ -88,12 +88,17 @@
     const matches = rows.filter(([name]) =>
       name.toLowerCase().includes(filter.value.toLowerCase()),
     );
+    const focused = main.contains(document.activeElement) ? document.activeElement : null;
+    let replacement;
     main.replaceChildren(
       ...matches.map(([name, pid, cpu, ram, r, w]) => {
         const card = document.createElement("button"),
           value = document.createElement("b");
         card.textContent = name;
         card.title = name;
+        card.dataset.pid = String(pid);
+        if (focused?.dataset.pid === String(pid) && focused.title === name)
+          replacement = card;
         value.textContent = cpu.toFixed(1) + "% · " + mb(ram);
         card.append(value);
         card.style.background =
@@ -107,6 +112,7 @@
         return card;
       }),
     );
+    if (focused) (replacement ?? filter).focus();
     if (!paused)
       detail.textContent =
         matches.length +
@@ -128,7 +134,7 @@
         }
       }
     } catch {
-      detail.textContent = "Feed unavailable · reconnecting";
+      if (!paused) detail.textContent = "Feed unavailable · reconnecting";
     }
     setTimeout(sample, 1800);
   }

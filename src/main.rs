@@ -26,7 +26,7 @@ fn run(a: &[String]) -> Result<()> {
             .headers()
             .iter()
             .any(|h| h.field.equiv("Host") && allowed(h.value.as_str()));
-        if !host || !matches!(req.url(), "/" | "/data") {
+        if req.method() != &tiny_http::Method::Get || !host || !matches!(req.url(), "/" | "/data") {
             let _ = req.respond(Response::empty(404));
             continue;
         }
@@ -66,6 +66,8 @@ fn run(a: &[String]) -> Result<()> {
         for (k, v) in [
             ("Content-Type", mime),
             ("Cache-Control", "no-store"),
+            ("Cross-Origin-Resource-Policy", "same-origin"),
+            ("Referrer-Policy", "no-referrer"),
             ("X-Frame-Options", "DENY"),
             ("X-Content-Type-Options", "nosniff"),
         ] {

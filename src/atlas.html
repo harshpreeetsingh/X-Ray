@@ -1,0 +1,136 @@
+<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width, initial-scale=1"
+/><title>X-Ray • Process atlas</title>
+<style>
+  body {
+    background: #091521;
+    color: #c9ebfa;
+    font: 15px monospace;
+    margin: 5vw auto;
+    width: min(1100px, 90vw);
+  }
+  header,
+  section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  h1 {
+    font: 700 42px system-ui;
+    letter-spacing: -2px;
+    margin: 0;
+  }
+  small {
+    color: #89aebf;
+    letter-spacing: 2px;
+  }
+  input,
+  button {
+    background: #142738;
+    border: 1px solid #315063;
+    color: inherit;
+    padding: 12px;
+    border-radius: 6px;
+    font: inherit;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  main {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 6px;
+  }
+  button {
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  button:hover,
+  button:focus {
+    outline: 2px solid #ffca84;
+  }
+  b {
+    display: block;
+    color: #95f2dc;
+    margin-top: 18px;
+  }
+  section {
+    padding: 24px 0;
+    overflow-wrap: anywhere;
+  }
+  #detail {
+    flex: 1;
+    min-width: 180px;
+    line-height: 1.7;
+  }
+</style>
+<header>
+  <h1>X-Ray</h1>
+  <small>01 / PROCESS ATLAS</small
+  ><input type="search" placeholder="Filter processes" aria-label="Filter" />
+</header>
+<section>
+  <span id="detail">Sampling…</span><button id="resume">Pause</button>
+</section>
+<main></main>
+<script>
+  const main = document.querySelector("main"),
+    filter = document.querySelector("input");
+  let rows = [],
+    paused = false;
+  const mb = (n) => (n / 1048576).toFixed(1) + " MiB";
+  function draw() {
+    const matches = rows.filter(([name]) =>
+      name.toLowerCase().includes(filter.value.toLowerCase()),
+    );
+    main.replaceChildren(
+      ...matches.map(([name, pid, cpu, ram, r, w]) => {
+        const card = document.createElement("button"),
+          value = document.createElement("b");
+        card.textContent = name;
+        card.title = name;
+        value.textContent = cpu.toFixed(1) + "% · " + mb(ram);
+        card.append(value);
+        card.style.background =
+          "linear-gradient(0deg,#145453 " + Math.min(100, cpu) + "%,#122636 0)";
+        card.onclick = () => {
+          paused = true;
+          resume.textContent = "Go live";
+          detail.textContent =
+            name + " / PID " + pid + " • Read " + mb(r) + " • Written " + mb(w);
+        };
+        return card;
+      }),
+    );
+    if (!paused)
+      detail.textContent =
+        matches.length +
+        " visible · CPU % / resident memory · Select to inspect";
+  }
+  filter.oninput = draw;
+  resume.onclick = () => {
+    paused = !paused;
+    resume.textContent = paused ? "Go live" : "Pause";
+    if (!paused) draw();
+  };
+  async function sample() {
+    try {
+      if (!paused) {
+        let next = await (await fetch("/data")).json();
+        if (!paused) {
+          rows = next;
+          draw();
+        }
+      }
+    } catch {
+      detail.textContent = "Feed unavailable · reconnecting";
+    }
+    setTimeout(sample, 1800);
+  }
+  sample();
+</script>
